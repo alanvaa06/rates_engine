@@ -1,20 +1,79 @@
+<div align="center">
+
 # rates_engine
 
-Deterministic SOFR rates engine: curve construction (discount, zero, par, forward),
-SOFR futures with convexity adjustment, OIS/IRS/FRA pricing under collateral
-discounting, key-rate and duration risk, swap hedging with futures strips; swaptions, caps and floors with Bachelier
-and Black, a SABR volatility cube, Nelson-Siegel and FOMC-step curves,
-monotone-convex interpolation and an MCP server; and — since v0.3 — a second
-currency, USD/MXN forwards and options, and a hedge-structure comparator.
-Every result returns the number **and** the evidence it rests on. No AI in runtime.
+**Deterministic SOFR rates engine: curves, futures convexity, swaps, options and hedging, with the evidence behind every number.**
 
-Distribution: `finport-ratesengine`. Import: `rates_engine`. CLI: `rateng`.
-Python 3.11+. Core dependencies: numpy, pandas, scipy — and nothing else.
-The API reference is at <https://alanvaa06.github.io/rates_engine/>, rendered
-from the docstrings on every push to `main`.
+[![CI](https://github.com/alanvaa06/rates_engine/actions/workflows/ci.yml/badge.svg)](https://github.com/alanvaa06/rates_engine/actions/workflows/ci.yml)
+[![Docs](https://github.com/alanvaa06/rates_engine/actions/workflows/docs.yml/badge.svg)](https://alanvaa06.github.io/rates_engine/)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab?logo=python&logoColor=white)](https://github.com/alanvaa06/rates_engine/blob/main/pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/alanvaa06/rates_engine/blob/main/LICENSE)
+[![Typed](https://img.shields.io/badge/typing-typed-informational)](https://github.com/alanvaa06/rates_engine/blob/main/src/rates_engine/py.typed)
+[![Core deps](https://img.shields.io/badge/core%20deps-numpy%20%C2%B7%20pandas%20%C2%B7%20scipy-013243?logo=numpy&logoColor=white)](https://github.com/alanvaa06/rates_engine/blob/main/pyproject.toml)
+[![MCP](https://img.shields.io/badge/MCP-server-6e40c9)](#the-mcp-server)
+
+[Install](#install) · [Quickstart](#quickstart) · [CLI](#the-cli) · [MCP server](#the-mcp-server) · [What it refuses](#what-it-refuses) · [Evidence](#evidence) · [Honest limits](#honest-limits) · [Docs](#documents) · [Roadmap](#roadmap)
+
+</div>
+
+---
+
+Curve construction (discount, zero, par, forward), SOFR futures with convexity
+adjustment, OIS/IRS/FRA pricing under collateral discounting, key-rate and
+duration risk, swap hedging with futures strips; swaptions, caps and floors
+with Bachelier and Black, a SABR volatility cube, Nelson-Siegel and FOMC-step
+curves, monotone-convex interpolation and an MCP server; and — since v0.3 — a
+second currency, USD/MXN forwards and options, and a hedge-structure
+comparator. Every result returns the number **and** the evidence it rests on.
+No AI in runtime.
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Distribution** | `finport-ratesengine` |
+| **Import** | `rates_engine` |
+| **CLI** | `rateng` (seven commands) |
+| **MCP server** | `rateng-mcp` (the same seven commands as tools) |
+| **Python** | 3.11+ (CI runs 3.11 to 3.14) |
+| **Core dependencies** | numpy, pandas, scipy — and nothing else |
+| **Refusals** | thirty-three named exceptions, each with an exit code |
+| **API reference** | <https://alanvaa06.github.io/rates_engine/>, rendered from the docstrings on every push to `main` |
 
 Conventions mirror [`alanvaa06/optimization_engine`](https://github.com/alanvaa06/optimization_engine)
 (`finport-optengine`).
+
+## What's inside
+
+| Area | Capabilities |
+| --- | --- |
+| **Curves** | OIS-SOFR bootstrap from fixings and SR1/SR3 futures; discount, zero, par and forward views; Nelson-Siegel and FOMC-step curves; monotone-convex interpolation; opt-in Treasury par proxy for the long end |
+| **Futures** | SR1/SR3 with Ho-Lee and Hull-White convexity adjustment |
+| **Linear pricing** | OIS, IRS and FRA under collateral discounting |
+| **Risk** | DV01, key-rate DV01, effective duration and money convexity |
+| **Hedging** | Futures-strip hedges with a shock table; a hedge-structure comparator that reports trade-offs, never a recommendation |
+| **Options & volatility** | Black and Bachelier swaptions, caps and floors; a SABR volatility cube |
+| **FX / MXN** | A second currency carried in the type; BMV calendar; TIIE curve; USD/MXN forwards with the cross-currency basis kept separate; Garman-Kohlhagen with vanna-volga and four explicit delta conventions |
+
+## Architecture
+
+Dependencies point down through layers with a meaning; `tests/test_layering.py`
+forbids sideways and upward imports.
+
+```mermaid
+flowchart TD
+    A["cli · mcp_server<br/>adapters"] --> B["app<br/>config → domain → payload"]
+    B --> C["reporting · hedging"]
+    C --> D["risk<br/>one bump → DV01, key rates, greeks"]
+    D --> E["pricing<br/>PV, par, options, FX forward"]
+    E --> F["curves · volatility · instruments"]
+    F --> G["market · models"]
+    G --> H["conventions<br/>day count, calendars, IMM, indices"]
+    H --> I["core<br/>errors, evidence, results, money"]
+```
+
+The full layer map and extension points are in
+[`docs/architecture/ARCHITECTURE.md`](https://github.com/alanvaa06/rates_engine/blob/main/docs/architecture/ARCHITECTURE.md).
 
 ## Install
 
@@ -300,9 +359,9 @@ duration with it, and a real quote source for the dual-curve solver.
 
 ## Authors
 
-Alan Vazquez ([@alanvaa06](https://github.com/alanvaa06)) and Eduardo Ramos, CFA
+Alan Vazquez, CFA ([@alanvaa06](https://github.com/alanvaa06)) and Eduardo Ramos, CFA
 ([@EERamos](https://github.com/EERamos)).
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [`LICENSE`](https://github.com/alanvaa06/rates_engine/blob/main/LICENSE).
